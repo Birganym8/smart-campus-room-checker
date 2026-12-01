@@ -144,3 +144,38 @@ describe('checkSlot', () => {
     expect(r.reasonCode).toBe('INVALID_DURATION');
   });
 });
+
+describe('duration feedback (issue #1, regression issue #2)', () => {
+  it('T5b: 11:00/121 -> INVALID_DURATION with a specific message', () => {
+    const r = checkSlot(makeInput({ startTime: '11:00', durationMinutes: 121 }));
+    expect(r.status).toBe('VALIDATION_ERROR');
+    expect(r.available).toBe(false);
+    expect(r.reasonCode).toBe('INVALID_DURATION');
+    expect(r.message).toContain('121 minutes');
+    expect(r.message).toContain('maximum booking length is 120 minutes');
+  });
+
+  it('boundary: 11:00/120 is still AVAILABLE', () => {
+    const r = checkSlot(makeInput({ startTime: '11:00', durationMinutes: 120 }));
+    expect(r.status).toBe('AVAILABLE');
+    expect(r.reasonCode).toBe('AVAILABLE');
+  });
+
+  it('11:00/0 -> INVALID_DURATION with its own message', () => {
+    const r = checkSlot(makeInput({ startTime: '11:00', durationMinutes: 0 }));
+    expect(r.reasonCode).toBe('INVALID_DURATION');
+    expect(r.message).toBe('Duration must be at least 1 minute.');
+  });
+
+  it('23:30/60 -> INVALID_DURATION explains the 24:00 limit', () => {
+    const r = checkSlot(makeInput({ startTime: '23:30', durationMinutes: 60 }));
+    expect(r.reasonCode).toBe('INVALID_DURATION');
+    expect(r.message).toContain('24:00');
+  });
+
+  it('a rejected 121-minute request does not mutate bookings', () => {
+    const snapshot = JSON.stringify(newton101Bookings);
+    checkSlot(makeInput({ startTime: '11:00', durationMinutes: 121 }));
+    expect(JSON.stringify(newton101Bookings)).toBe(snapshot);
+  });
+});
