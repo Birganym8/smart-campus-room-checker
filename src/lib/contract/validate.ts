@@ -68,15 +68,23 @@ export function validateInput(input: {
 
   const duration = durationMinutes;
 
-  // Rule 3: INVALID_DURATION
+  // Rule 3: INVALID_DURATION (one reason code, a specific message per case)
   if (duration <= 0 || duration > MAX_DURATION || start + duration > MINUTES_PER_DAY) {
+    let message = 'Duration must be between 1 and 120 minutes.';
+    if (duration > MAX_DURATION) {
+      message = `Duration is too long: you entered ${duration} minutes. The maximum booking length is ${MAX_DURATION} minutes (2 hours).`;
+    } else if (duration <= 0) {
+      message = 'Duration must be at least 1 minute.';
+    } else {
+      message = 'The booking must end by 24:00. Choose an earlier start time or a shorter duration.';
+    }
     return {
       ok: false,
       result: {
         status: 'VALIDATION_ERROR',
         available: false,
         reasonCode: 'INVALID_DURATION',
-        message: 'Duration must be between 1 and 120 minutes.',
+        message,
       },
     };
   }
